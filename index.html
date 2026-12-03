@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2F5D3A">
+<title>Cotizador de exportación · Sabores del Ande</title>
+<style>
+  :root {
+    --verde: #2F5D3A;
+    --verde-oscuro: #234a2d;
+    --ambar: #F2A007;
+    --fondo: #F4F2EA;
+    --texto: #1f2a22;
+    --suave: #5b6b5f;
+    --borde: #cfd8cf;
+    --error: #B3261E;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--fondo);
+    color: var(--texto);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    line-height: 1.4;
+  }
+  header {
+    background: var(--verde);
+    color: #fff;
+    padding: 18px 16px 16px;
+    border-bottom: 5px solid var(--ambar);
+  }
+  header h1 { margin: 0; font-size: 1.25rem; }
+  header p { margin: 4px 0 0; font-size: .9rem; opacity: .9; }
+  main { max-width: 520px; margin: 0 auto; padding: 14px 14px 40px; }
+  .card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.08);
+  }
+  .card h2 { margin: 0 0 12px; font-size: 1rem; color: var(--verde); }
+  .campo { margin-bottom: 14px; }
+  .campo:last-child { margin-bottom: 0; }
+  label.titulo, .titulo { display: block; font-weight: 600; margin-bottom: 6px; font-size: .95rem; }
+  select, input[type="text"] {
+    width: 100%;
+    min-height: 48px;
+    padding: 10px 12px;
+    font-size: 16px; /* evita el zoom automático en iPhone */
+    border: 2px solid var(--borde);
+    border-radius: 12px;
+    background: #fff;
+    color: var(--texto);
+  }
+  select:focus, input[type="text"]:focus {
+    outline: 3px solid var(--ambar);
+    outline-offset: 1px;
+    border-color: var(--verde);
+  }
+  [aria-invalid="true"] { border-color: var(--error) !important; }
+  .ayuda { margin: 6px 0 0; font-size: .85rem; color: var(--suave); }
+  .error { margin: 6px 0 0; font-size: .88rem; color: var(--error); font-weight: 600; }
+  .error:empty { display: none; }
+
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .seg label { position: relative; display: block; }
+  .seg input { position: absolute; opacity: 0; pointer-events: none; }
+  .seg span {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 52px; padding: 6px; text-align: center; line-height: 1.2;
+    border: 2px solid var(--borde); border-radius: 12px; background: #fff;
+    font-weight: 700; cursor: pointer;
+  }
+  .seg small { font-weight: 400; font-size: .78rem; color: var(--suave); }
+  .seg input:checked + span { background: var(--verde); border-color: var(--verde); color: #fff; }
+  .seg input:checked + span small { color: #e3efe5; }
+  .seg input:focus-visible + span { outline: 3px solid var(--ambar); outline-offset: 2px; }
+
+  .fila { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid #e8ece8; }
+  .fila span:last-child { font-variant-numeric: tabular-nums; text-align: right; font-weight: 600; }
+  .total {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    margin-top: 12px; padding: 14px; border-radius: 12px;
+    background: var(--verde); color: #fff; font-weight: 700;
+  }
+  .total strong { color: var(--ambar); font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+  .vacio { color: var(--suave); margin: 0; }
+
+  button {
+    width: 100%; min-height: 54px; border: 0; border-radius: 12px;
+    background: var(--ambar); color: #1d1d1d;
+    font-size: 1.05rem; font-weight: 800; cursor: pointer;
+  }
+  button:hover:not(:disabled) { filter: brightness(.95); }
+  button:focus-visible { outline: 3px solid var(--verde); outline-offset: 2px; }
+  button:disabled { background: #e3e3e3; color: #8a8a8a; cursor: not-allowed; }
+  #estado { min-height: 1.3em; margin: 8px 0 0; text-align: center; font-weight: 600; color: var(--verde); }
+  #estado.malo { color: var(--error); }
+
+  pre {
+    margin: 0 0 12px; padding: 12px; background: #f7f8f6; border: 1px dashed var(--borde);
+    border-radius: 10px; font: .85rem/1.45 ui-monospace, Menlo, Consolas, monospace;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  footer { text-align: center; font-size: .8rem; color: var(--suave); padding: 4px 16px 24px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Cotizador de exportación</h1>
+  <p>Sabores del Ande SAC · Snacks andinos</p>
+</header>
+
+<main>
+  <section class="card" aria-labelledby="t-pedido">
+    <h2 id="t-pedido">1. Pedido</h2>
+
+    <div class="campo">
+      <label class="titulo" for="producto">Producto (caja de 24 unid.)</label>
+      <select id="producto">
+        <option value="aguaymanto">Aguaymanto 100 g · USD 52.80</option>
+        <option value="trailmix">Trail mix 150 g · USD 64.80</option>
+        <option value="quinua">Quinua pop 80 g · USD 43.20</option>
+      </select>
+    </div>
+
+    <div class="campo">
+      <label class="titulo" for="cajas">Número de cajas</label>
+      <input type="text" id="cajas" inputmode="numeric" autocomplete="off" placeholder="Mínimo 10" aria-describedby="cajas-msg cajas-ayuda">
+      <p class="error" id="cajas-msg" role="alert"></p>
+      <p class="ayuda" id="cajas-ayuda">Pedido mínimo: 10 cajas. Desde 50 cajas, 5 % de descuento.</p>
+    </div>
+
+    <div class="campo">
+      <label class="titulo" for="extra">Descuento adicional (%)</label>
+      <input type="text" id="extra" inputmode="decimal" autocomplete="off" placeholder="0" aria-describedby="extra-msg extra-ayuda">
+      <p class="error" id="extra-msg" role="alert"></p>
+      <p class="ayuda" id="extra-ayuda">Opcional. Se aplica sobre el subtotal ya con el descuento por volumen. No afecta al flete.</p>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="t-envio">
+    <h2 id="t-envio">2. Envío</h2>
+
+    <div class="campo">
+      <span class="titulo">Destino</span>
+      <div class="seg">
+        <label><input type="radio" name="destino" value="chile" checked><span>Chile<small>Flete USD 6.50/caja</small></span></label>
+        <label><input type="radio" name="destino" value="mexico"><span>México<small>Flete USD 9.80/caja</small></span></label>
+      </div>
+    </div>
+
+    <div class="campo">
+      <span class="titulo">Modalidad</span>
+      <div class="seg">
+        <label><input type="radio" name="incoterm" value="FOB" checked><span>FOB<small>sin flete</small></span></label>
+        <label><input type="radio" name="incoterm" value="CFR"><span>CFR<small>con flete</small></span></label>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="t-resumen" aria-live="polite">
+    <h2 id="t-resumen">3. Resumen</h2>
+    <p class="vacio" id="vacio">Ingresa el número de cajas para ver el total.</p>
+    <div id="resultado" hidden>
+      <div class="fila"><span>Subtotal</span><span id="r-subtotal"></span></div>
+      <div class="fila"><span>Descuento 5 %</span><span id="r-desc"></span></div>
+      <div class="fila"><span id="l-extra">Descuento adicional</span><span id="r-extra"></span></div>
+      <div class="fila"><span id="l-flete">Flete</span><span id="r-flete"></span></div>
+      <div class="total"><span>TOTAL</span><strong id="r-total"></strong></div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="t-wsp">
+    <h2 id="t-wsp">4. Mensaje para WhatsApp</h2>
+    <pre id="texto">Completa los datos para generar la cotización.</pre>
+    <button type="button" id="copiar" disabled>Copiar cotización</button>
+    <p id="estado" role="status"></p>
+  </section>
+</main>
+
+<footer>Precios ficticios en USD, solo referenciales.</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---- Datos (en centavos de USD para evitar errores de decimales) ----
+  var PRODUCTOS = {
+    aguaymanto: { nombre: 'Aguaymanto 100 g', precio: 5280 },
+    trailmix:   { nombre: 'Trail mix 150 g',  precio: 6480 },
+    quinua:     { nombre: 'Quinua pop 80 g',  precio: 4320 }
+  };
+  var DESTINOS = {
+    chile:  { nombre: 'Chile',  flete: 650 },
+    mexico: { nombre: 'México', flete: 980 }
+  };
+  var MIN_CAJAS = 10, MAX_CAJAS = 100000, DESC_DESDE = 50, DESC_PCT = 5;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var tocoCajas = false;
+  var textoActual = '';
+
+  // ---- Formato ----
+  function usd(c) {
+    return 'USD ' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  // ---- Validaciones ----
+  function leerCajas() {
+    var s = $('cajas').value.trim();
+    if (s === '') return { ok: false, vacio: true, msg: 'Ingresa el número de cajas.' };
+    if (!/^\d+$/.test(s)) return { ok: false, msg: 'Escribe solo números enteros, sin decimales, letras ni signos.' };
+    var n = parseInt(s, 10);
+    if (n < MIN_CAJAS) return { ok: false, msg: 'El pedido mínimo es de ' + MIN_CAJAS + ' cajas.' };
+    if (n > MAX_CAJAS) return { ok: false, msg: 'La cantidad es demasiado alta. Verifica el número de cajas.' };
+    return { ok: true, valor: n };
+  }
+
+  function leerDescExtra() {
+    var s = $('extra').value.trim().replace(',', '.');
+    if (s === '') return { ok: true, valor: 0, puntosBase: 0 };
+    if (!/^\d+(\.\d{1,2})?$/.test(s)) return { ok: false, msg: 'Escribe un porcentaje válido, por ejemplo 3 o 2.5.' };
+    var p = parseFloat(s);
+    if (p > 100) return { ok: false, msg: 'El descuento no puede ser mayor a 100 %.' };
+    return { ok: true, valor: p, puntosBase: Math.round(p * 100) };
+  }
+
+  function marcar(inputId, msgId, msg) {
+    $(msgId).textContent = msg || '';
+    if (msg) $(inputId).setAttribute('aria-invalid', 'true');
+    else $(inputId).removeAttribute('aria-invalid');
+  }
+
+  // ---- Cálculo principal ----
+  function actualizar() {
+    var cajas = leerCajas();
+    var ex = leerDescExtra();
+
+    // Errores visibles (cajas solo después de que el vendedor la toque)
+    marcar('cajas', 'cajas-msg', (!cajas.ok && (tocoCajas || !cajas.vacio)) ? cajas.msg : '');
+    marcar('extra', 'extra-msg', ex.ok ? '' : ex.msg);
+
+    // Ayuda dinámica del descuento
+    var ayuda = 'Pedido mínimo: ' + MIN_CAJAS + ' cajas. Desde ' + DESC_DESDE + ' cajas, ' + DESC_PCT + ' % de descuento.';
+    if (cajas.ok) {
+      ayuda = cajas.valor >= DESC_DESDE
+        ? 'Descuento de ' + DESC_PCT + ' % aplicado.'
+        : 'Te faltan ' + (DESC_DESDE - cajas.valor) + ' cajas para el ' + DESC_PCT + ' % de descuento.';
+    }
+    $('cajas-ayuda').textContent = ayuda;
+
+    var listo = cajas.ok && ex.ok;
+    $('resultado').hidden = !listo;
+    $('vacio').hidden = listo;
+    $('copiar').disabled = !listo;
+    $('estado').textContent = '';
+    $('estado').className = '';
+
+    if (!listo) {
+      $('vacio').textContent = (cajas.vacio && !tocoCajas)
+        ? 'Ingresa el número de cajas para ver el total.'
+        : 'Corrige los campos marcados para ver el total.';
+      $('texto').textContent = 'Completa los datos para generar la cotización.';
+      textoActual = '';
+      return;
+    }
+
+    var prod = PRODUCTOS[$('producto').value];
+    var dest = DESTINOS[document.querySelector('input[name="destino"]:checked').value];
+    var inco = document.querySelector('input[name="incoterm"]:checked').value;
+    var n = cajas.valor;
+
+    var subtotal = prod.precio * n;
+    var descuento = n >= DESC_DESDE ? Math.round(subtotal * DESC_PCT / 100) : 0;
+    var flete = inco === 'CFR' ? dest.flete * n : 0;
+    var base = subtotal - descuento;
+    var extra = Math.round(base * ex.puntosBase / 10000);
+    var total = base - extra + flete;
+
+    $('r-subtotal').textContent = usd(subtotal);
+    $('r-desc').textContent = descuento ? '− ' + usd(descuento) : '—';
+    $('l-extra').textContent = extra ? 'Descuento adicional ' + ex.valor + ' %' : 'Descuento adicional';
+    $('r-extra').textContent = extra ? '− ' + usd(extra) : '—';
+    $('l-flete').textContent = inco === 'CFR' ? 'Flete a ' + dest.nombre : 'Flete';
+    $('r-flete').textContent = inco === 'CFR' ? usd(flete) : 'No incluido (FOB)';
+    $('r-total').textContent = usd(total);
+
+    // Texto para WhatsApp
+    var fecha = new Date().toLocaleDateString('es-PE');
+    var L = [];
+    L.push('*COTIZACIÓN · SABORES DEL ANDE SAC*');
+    L.push('Fecha: ' + fecha);
+    L.push('');
+    L.push('Producto: ' + prod.nombre + ' (caja de 24 unid.)');
+    L.push('Cantidad: ' + n + ' cajas');
+    L.push('Destino: ' + dest.nombre);
+    L.push('Condición: ' + inco + (inco === 'CFR' ? ' (incluye flete)' : ' (sin flete)'));
+    L.push('');
+    L.push('Subtotal: ' + usd(subtotal));
+    if (descuento) L.push('Descuento ' + DESC_PCT + ' %: -' + usd(descuento));
+    if (extra) L.push('Descuento adicional ' + ex.valor + ' %: -' + usd(extra));
+    L.push(inco === 'CFR' ? 'Flete: ' + usd(flete) : 'Flete: no incluido (FOB)');
+    L.push('*TOTAL: ' + usd(total) + '*');
+    L.push('');
+    L.push('Precios en USD, referenciales.');
+    textoActual = L.join('\n');
+    $('texto').textContent = textoActual;
+  }
+
+  // ---- Copiar ----
+  function copiarFallback(texto) {
+    var ta = document.createElement('textarea');
+    ta.value = texto;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, texto.length);
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  function mostrarEstado(ok) {
+    var el = $('estado');
+    el.textContent = ok
+      ? '¡Copiado! Pégalo en el chat de WhatsApp.'
+      : 'No se pudo copiar automáticamente. Mantén presionado el texto de arriba para copiarlo.';
+    el.className = ok ? '' : 'malo';
+    if (ok) setTimeout(function () { if (el.textContent.indexOf('Copiado') !== -1) el.textContent = ''; }, 3000);
+  }
+
+  $('copiar').addEventListener('click', function () {
+    if (!textoActual) return;
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(textoActual).then(
+        function () { mostrarEstado(true); },
+        function () { mostrarEstado(copiarFallback(textoActual)); }
+      );
+    } else {
+      mostrarEstado(copiarFallback(textoActual));
+    }
+  });
+
+  // ---- Eventos ----
+  $('cajas').addEventListener('input', function () { tocoCajas = true; actualizar(); });
+  $('cajas').addEventListener('blur', function () { tocoCajas = true; actualizar(); });
+  $('extra').addEventListener('input', actualizar);
+  $('producto').addEventListener('change', actualizar);
+  Array.prototype.forEach.call(document.querySelectorAll('input[type="radio"]'), function (r) {
+    r.addEventListener('change', actualizar);
+  });
+
+  actualizar();
+})();
+</script>
+</body>
+</html>
